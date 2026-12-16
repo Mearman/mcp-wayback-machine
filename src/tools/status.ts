@@ -53,10 +53,7 @@ export async function checkArchiveStatus(
                 for (const year of years) {
                     const yearData = sparklineData.years[year];
                     if (!yearData) continue;
-                    const count = yearData["timeseries-csp"].reduce(
-                        (sum, val) => sum + val,
-                        0
-                    );
+                    const count = yearData.reduce((sum, val) => sum + val, 0);
                     yearlyCaptures[year] = count;
                     totalCaptures += count;
                 }

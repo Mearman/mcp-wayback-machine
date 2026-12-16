@@ -58,7 +58,7 @@ const availabilityResponse = JSON.stringify({
 
 const sparklineResponse = JSON.stringify({
     years: {
-        "2024": { "timeseries-csp": [5, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0] },
+        "2024": [5, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0],
     },
 });
 
