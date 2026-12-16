@@ -291,7 +291,7 @@ Search the CDX API for archived versions of a URL.
 | `from` | No | Start date (`YYYYMMDD` or `YYYY-MM-DD`) |
 | `to` | No | End date (`YYYYMMDD` or `YYYY-MM-DD`) |
 | `limit` | No | Maximum results (default 10) |
-| `offset` | No | Skip the first N results |
+| `resumeKey` | No | Continue a previous search; pass the `resumeKey` it returned |
 | `collapse` | No | Collapse duplicates, e.g. `"timestamp:8"` (per hour), `"digest"` |
 | `filter` | No | Filter by field regex, e.g. `["statuscode:200", "!mimetype:image.*"]` |
 | `resolveRevisits` | No | Resolve warc/revisit entries to original metadata |

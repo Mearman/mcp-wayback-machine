@@ -188,7 +188,7 @@ describe("searchArchives", () => {
             {
                 url: "https://example.com",
                 matchType: "exact",
-                offset: 5,
+                resumeKey: "abc123",
                 collapse: "timestamp:8",
                 resolveRevisits: true,
                 showDupeCount: true,
@@ -203,6 +203,74 @@ describe("searchArchives", () => {
         const first = result.results?.[0];
         assert.ok(first);
         assert.equal(first.duplicateCount, undefined);
+    });
+
+    it("sends showResumeKey and the given resumeKey to CDX", async () => {
+        let requested = "";
+        const fetch = fakeFetch([
+            {
+                url: "web.archive.org/cdx/search/cdx",
+                body: JSON.stringify([cdxHeaders]),
+            },
+        ]);
+        const ctx = testContext((url, options) => {
+            requested = url;
+            return fetch(url, options);
+        });
+        await searchArchives(
+            { url: "https://example.com", resumeKey: "abc123" },
+            ctx
+        );
+
+        const params = new URL(requested).searchParams;
+        assert.equal(params.get("showResumeKey"), "true");
+        assert.equal(params.get("resumeKey"), "abc123");
+        assert.equal(params.get("offset"), null);
+    });
+
+    it("returns the resume key when more results are available", async () => {
+        const ctx = testContext(
+            fakeFetch([
+                {
+                    url: "web.archive.org/cdx/search/cdx",
+                    body: JSON.stringify([
+                        cdxHeaders,
+                        cdxRow1,
+                        cdxRow2,
+                        [],
+                        ["eJxLzs_VSa1IzC3ISdXUVzAyMDAyMDayMDA0sjAyBAB_YAeP"],
+                    ]),
+                },
+            ])
+        );
+        const result = await searchArchives(
+            { url: "https://example.com", limit: 2 },
+            ctx
+        );
+
+        assert.equal(result.totalResults, 2);
+        assert.equal(
+            result.resumeKey,
+            "eJxLzs_VSa1IzC3ISdXUVzAyMDAyMDayMDA0sjAyBAB_YAeP"
+        );
+    });
+
+    it("omits the resume key when there are no more results", async () => {
+        const ctx = testContext(
+            fakeFetch([
+                {
+                    url: "web.archive.org/cdx/search/cdx",
+                    body: JSON.stringify([cdxHeaders, cdxRow1]),
+                },
+            ])
+        );
+        const result = await searchArchives(
+            { url: "https://example.com" },
+            ctx
+        );
+
+        assert.equal(result.totalResults, 1);
+        assert.equal(result.resumeKey, undefined);
     });
 
     it("passes filter parameter", async () => {
