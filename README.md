@@ -298,6 +298,7 @@ Search the CDX API for archived versions of a URL.
 | `showDupeCount` | No | Show duplicate count per capture |
 | `page` | No | Page number for pagination |
 | `pageSize` | No | Results per page |
+| `timeout` | No | Seconds to wait for CDX (default 30, max 300) |
 
 </details>
 
