@@ -36,12 +36,13 @@ export type AvailabilityResponse = z.output<typeof AvailabilityResponse>;
 /**
 
  * Sparkline API response — yearly capture counts for a URL.
+ *
+ * Each year maps to an array of 12 monthly capture counts, e.g.
+ * `{ "years": { "2002": [1, 0, 1, 0, 3, 2, 1, 25, 14, 0, 4, 0] } }`.
 
  */
 export const SparklineResponse = z.object({
-    years: z
-        .record(z.string(), z.object({ "timeseries-csp": z.array(z.number()) }))
-        .optional(),
+    years: z.record(z.string(), z.array(z.number())).optional(),
 });
 export type SparklineResponse = z.output<typeof SparklineResponse>;
 
