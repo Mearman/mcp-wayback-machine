@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { searchArchives } from "../../src/tools/search.ts";
+import { SearchArchives, searchArchives } from "../../src/tools/search.ts";
 import { fakeFetch, rejectingFetch, testContext } from "../helpers.ts";
 
 const cdxHeaders = [
@@ -223,5 +223,32 @@ describe("searchArchives", () => {
         );
 
         assert.equal(result.success, true);
+    });
+
+    it("rejects malformed filters", () => {
+        for (const bad of [
+            "statuscode:[(unclosed",
+            "statuscode200",
+            "statuscode:",
+        ]) {
+            const parsed = SearchArchives.safeParse({
+                url: "https://example.com",
+                filter: [bad],
+            });
+            assert.equal(parsed.success, false, bad);
+        }
+    });
+
+    it("accepts valid filters", () => {
+        const parsed = SearchArchives.safeParse({
+            url: "https://example.com",
+            filter: [
+                "statuscode:200",
+                "!mimetype:image.*",
+                "statuscode:2..",
+                "~original:[(literal",
+            ],
+        });
+        assert.equal(parsed.success, true);
     });
 });

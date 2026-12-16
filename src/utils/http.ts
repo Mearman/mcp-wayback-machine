@@ -46,8 +46,10 @@ export async function fetchWithTimeout(
 
         if (!response.ok) {
             const text = await response.text().catch(() => "");
+            const reason =
+                response.statusText === "" ? "" : `: ${response.statusText}`;
             throw new HttpError(
-                `HTTP ${String(response.status)}: ${response.statusText}`,
+                `HTTP ${String(response.status)}${reason}`,
                 response.status,
                 text
             );
