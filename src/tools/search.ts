@@ -30,11 +30,10 @@ export const SearchArchives = z.object({
         .min(1)
         .default(10)
         .meta({ description: "Maximum number of results" }),
-    offset: z
-        .int()
-        .min(0)
-        .optional()
-        .meta({ description: "Skip the first N results" }),
+    resumeKey: z.string().trim().optional().meta({
+        description:
+            "Continue a previous search from where it stopped. Pass the resumeKey returned by that search.",
+    }),
     collapse: z.string().trim().optional().meta({
         description:
             'Collapse adjacent duplicates by field, e.g. "timestamp:8" (per hour), "digest" (unique content)',
@@ -84,6 +83,21 @@ interface SearchResult {
 }
 
 /**
+ * Separate the trailing resume key, if any, from the CDX rows.
+ */
+function splitResumeKey(data: CdxResponse): {
+    rows: CdxResponse;
+    nextResumeKey?: string;
+} {
+    const blank = data.at(-2);
+    const last = data.at(-1);
+    if (blank?.length === 0 && last?.length === 1 && last[0] !== undefined) {
+        return { rows: data.slice(0, -2), nextResumeKey: last[0] };
+    }
+    return { rows: data };
+}
+
+/**
 
  * * Search for archived versions of a URL using the CDX API.
 
@@ -98,7 +112,7 @@ export async function searchArchives(
         from,
         to,
         limit,
-        offset,
+        resumeKey,
         collapse,
         filter,
         resolveRevisits,
@@ -112,6 +126,7 @@ export async function searchArchives(
         cdxUrl.searchParams.set("url", url);
         cdxUrl.searchParams.set("output", "json");
         cdxUrl.searchParams.set("limit", String(limit));
+        cdxUrl.searchParams.set("showResumeKey", "true");
 
         if (matchType !== undefined) {
             cdxUrl.searchParams.set("matchType", matchType);
@@ -122,8 +137,8 @@ export async function searchArchives(
         if (to !== undefined) {
             cdxUrl.searchParams.set("to", to.replace(/-/g, ""));
         }
-        if (offset !== undefined) {
-            cdxUrl.searchParams.set("offset", String(offset));
+        if (resumeKey !== undefined) {
+            cdxUrl.searchParams.set("resumeKey", resumeKey);
         }
         if (collapse !== undefined) {
             cdxUrl.searchParams.set("collapse", collapse);
@@ -150,8 +165,12 @@ export async function searchArchives(
 
         const data = await ctx.fetchJSON(cdxUrl.toString(), CdxResponse);
 
+        // When more results are available, CDX appends an empty row and then
+        // a row holding the resume key.
+        const { rows, nextResumeKey } = splitResumeKey(data);
+
         // First row is headers
-        if (data.length <= 1) {
+        if (rows.length <= 1) {
             return {
                 success: true,
                 message: `No archived versions found for ${url}`,
@@ -160,7 +179,7 @@ export async function searchArchives(
             };
         }
 
-        const headers = data[0];
+        const headers = rows[0];
         if (headers === undefined) {
             return {
                 success: true,
@@ -171,7 +190,7 @@ export async function searchArchives(
         }
         const colIdx = new Map(headers.map((h, i) => [h, i]));
 
-        const results: ArchiveResult[] = data
+        const results: ArchiveResult[] = rows
             .slice(1)
             .filter((row) => row[colIdx.get("timestamp") ?? 1] !== undefined)
             .map((row) => {
@@ -207,12 +226,16 @@ export async function searchArchives(
                 return result;
             });
 
-        return {
+        const result: SearchResult = {
             success: true,
             message: `Found ${String(results.length)} archived versions of ${url}`,
             totalResults: results.length,
             results,
         };
+        if (nextResumeKey !== undefined) {
+            result.resumeKey = nextResumeKey;
+        }
+        return result;
     } catch (error) {
         if (error instanceof HttpError && error.status === 404) {
             return {

@@ -133,6 +133,9 @@ export function createServer(ctx: ToolContext): McpServer {
                     }
                 }
             }
+            if (result.resumeKey !== undefined) {
+                text += `\n\nMore results are available. To continue, search again with resumeKey: ${result.resumeKey}`;
+            }
 
             return toolResult(result.success, text);
         }
