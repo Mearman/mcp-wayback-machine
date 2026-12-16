@@ -175,6 +175,40 @@ describe("searchArchives", () => {
         assert.equal(result.totalResults, 0);
     });
 
+    it("passes a custom timeout to fetch in milliseconds", async () => {
+        let requestedTimeout: number | undefined;
+        const fetch = fakeFetch([
+            {
+                url: "web.archive.org/cdx/search/cdx",
+                body: JSON.stringify([cdxHeaders]),
+            },
+        ]);
+        const ctx = testContext((url, options) => {
+            requestedTimeout = options?.timeout;
+            return fetch(url, options);
+        });
+        await searchArchives({ url: "https://example.com", timeout: 90 }, ctx);
+
+        assert.equal(requestedTimeout, 90_000);
+    });
+
+    it("uses the default timeout when none is given", async () => {
+        let requestedTimeout: number | undefined = -1;
+        const fetch = fakeFetch([
+            {
+                url: "web.archive.org/cdx/search/cdx",
+                body: JSON.stringify([cdxHeaders]),
+            },
+        ]);
+        const ctx = testContext((url, options) => {
+            requestedTimeout = options?.timeout;
+            return fetch(url, options);
+        });
+        await searchArchives({ url: "https://example.com" }, ctx);
+
+        assert.equal(requestedTimeout, undefined);
+    });
+
     it("passes CDX advanced options", async () => {
         const ctx = testContext(
             fakeFetch([

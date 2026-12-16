@@ -60,6 +60,10 @@ export const SearchArchives = z.object({
         .min(1)
         .optional()
         .meta({ description: "Results per page" }),
+    timeout: z.int().min(1).max(300).optional().meta({
+        description:
+            "Seconds to wait for CDX before giving up (default 30). Host- and domain-wide searches may need more.",
+    }),
 });
 
 export type SearchArchives = z.input<typeof SearchArchives>;
@@ -105,6 +109,7 @@ export async function searchArchives(
         showDupeCount,
         page,
         pageSize,
+        timeout,
     } = input;
 
     try {
@@ -148,7 +153,11 @@ export async function searchArchives(
             }
         }
 
-        const data = await ctx.fetchJSON(cdxUrl.toString(), CdxResponse);
+        const response = await ctx.fetch(
+            cdxUrl.toString(),
+            timeout === undefined ? undefined : { timeout: timeout * 1000 }
+        );
+        const data = CdxResponse.parse(JSON.parse(await response.text()));
 
         // First row is headers
         if (data.length <= 1) {
