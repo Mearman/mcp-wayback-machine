@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { searchArchives } from "../../src/tools/search.ts";
+import { SearchArchives, searchArchives } from "../../src/tools/search.ts";
 import { fakeFetch, rejectingFetch, testContext } from "../helpers.ts";
 
 const cdxHeaders = [
@@ -96,24 +96,33 @@ describe("searchArchives", () => {
         assert.equal(result.totalResults, 0);
     });
 
-    it("rejects invalid from date", async () => {
-        const ctx = testContext(fakeFetch([]));
-        const result = await searchArchives(
-            { url: "https://example.com", from: "not-a-date" },
-            ctx
-        );
-
-        assert.equal(result.success, false);
+    it("rejects invalid from and to dates", () => {
+        for (const bad of ["yesterday", "not-a-date", "202", "2020-1"]) {
+            for (const field of ["from", "to"]) {
+                const parsed = SearchArchives.safeParse({
+                    url: "https://example.com",
+                    [field]: bad,
+                });
+                assert.equal(parsed.success, false, `${field}: ${bad}`);
+            }
+        }
     });
 
-    it("rejects invalid to date", async () => {
-        const ctx = testContext(fakeFetch([]));
-        const result = await searchArchives(
-            { url: "https://example.com", to: "not-a-date" },
-            ctx
-        );
-
-        assert.equal(result.success, false);
+    it("accepts CDX date formats", () => {
+        for (const good of [
+            "2020",
+            "202001",
+            "20200101",
+            "2020-01-01",
+            "20200101123045",
+        ]) {
+            const parsed = SearchArchives.safeParse({
+                url: "https://example.com",
+                from: good,
+                to: good,
+            });
+            assert.equal(parsed.success, true, good);
+        }
     });
 
     it("handles HTTP errors", async () => {

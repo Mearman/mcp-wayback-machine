@@ -6,7 +6,7 @@
 import * as z from "zod";
 import { CdxResponse } from "../schemas.ts";
 import { HttpError } from "../utils/http.ts";
-import { HttpUrl, formatTimestamp } from "../utils/validation.ts";
+import { CdxDate, HttpUrl, formatTimestamp } from "../utils/validation.ts";
 import type { ToolContext } from "./context.ts";
 
 export const SearchArchives = z.object({
@@ -15,16 +15,12 @@ export const SearchArchives = z.object({
         description:
             "URL match scope: exact (default), prefix (all under path), host, or domain (with subdomains)",
     }),
-    from: z
-        .string()
-        .trim()
-        .optional()
-        .meta({ description: "Start date (YYYYMMDD or YYYY-MM-DD)" }),
-    to: z
-        .string()
-        .trim()
-        .optional()
-        .meta({ description: "End date (YYYYMMDD or YYYY-MM-DD)" }),
+    from: CdxDate.optional().meta({
+        description: "Start date (YYYYMMDD or YYYY-MM-DD)",
+    }),
+    to: CdxDate.optional().meta({
+        description: "End date (YYYYMMDD or YYYY-MM-DD)",
+    }),
     limit: z
         .int()
         .min(1)
