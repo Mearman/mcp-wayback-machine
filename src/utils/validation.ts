@@ -13,6 +13,17 @@ export const Timestamp = z
     .regex(/^\d{14}$/, "Timestamp must be in YYYYMMDDhhmmss format");
 
 /**
+ * Validates a CDX date bound: a year followed by up to five two-digit parts
+ * (YYYY up to YYYYMMDDhhmmss), with optional dashes as in YYYY-MM-DD.
+ */
+export const CdxDate = z
+    .string()
+    .trim()
+    .refine(
+        (d) => /^\d{4}(\d{2}){0,5}$/.test(d.replace(/-/g, "")),
+        "Date must be YYYY, YYYYMM, YYYYMMDD or YYYY-MM-DD, optionally followed by hhmmss"
+    );
+
 /**
  * Validates an http(s) URL. Rejects javascript:, file:, data:, ftp:, etc.
  */
