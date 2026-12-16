@@ -9,6 +9,28 @@ import { HttpError } from "../utils/http.ts";
 import { HttpUrl, formatTimestamp } from "../utils/validation.ts";
 import type { ToolContext } from "./context.ts";
 
+/**
+ * Validates a CDX filter: `[!][~]field:pattern`. `!` negates the match and
+ * `~` makes it a plain substring match; otherwise the pattern is a regular
+ * expression, which must compile.
+ */
+const CdxFilter = z
+    .string()
+    .trim()
+    .regex(
+        /^!?~?[a-z]+:.+$/,
+        'Filter must look like "field:pattern", e.g. "statuscode:200"'
+    )
+    .refine((f) => {
+        if (/^!?~/.test(f)) return true;
+        try {
+            new RegExp(f.slice(f.indexOf(":") + 1));
+            return true;
+        } catch {
+            return false;
+        }
+    }, "Filter pattern is not a valid regular expression");
+
 export const SearchArchives = z.object({
     url: HttpUrl.meta({ description: "The URL pattern to search for" }),
     matchType: z.enum(["exact", "prefix", "host", "domain"]).optional().meta({
@@ -39,7 +61,7 @@ export const SearchArchives = z.object({
         description:
             'Collapse adjacent duplicates by field, e.g. "timestamp:8" (per hour), "digest" (unique content)',
     }),
-    filter: z.array(z.string().trim()).optional().meta({
+    filter: z.array(CdxFilter).optional().meta({
         description:
             'Filter by field regex, e.g. ["statuscode:200", "!mimetype:image.*"]. Prefix with ! to negate.',
     }),

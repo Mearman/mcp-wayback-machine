@@ -87,6 +87,19 @@ describe("fetchWithTimeout", () => {
         );
     });
 
+    it("omits the trailing colon when statusText is empty", async () => {
+        mockFetch(new Response("", { status: 500 }));
+
+        await assert.rejects(
+            () => fetchWithTimeout("https://example.com/api"),
+            (error: unknown) => {
+                assert.ok(error instanceof HttpError);
+                assert.equal(error.message, "HTTP 500");
+                return true;
+            }
+        );
+    });
+
     it("throws HttpError on timeout", async () => {
         globalThis.fetch = (_url: unknown, init?: RequestInit) =>
             new Promise((_resolve, reject) => {
